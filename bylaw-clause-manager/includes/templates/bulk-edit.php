@@ -16,6 +16,38 @@ function bcm_render_bulk_edit_page()
     $notice = '';
     $notice_type = '';
     $preview_data = null;
+    $delete_preview = null;
+
+    // Handle delete & renumber preview request
+    if (isset($_POST['bcm_delete_preview']) && check_admin_referer('bcm_delete_renumber', 'bcm_delete_nonce')) {
+        $delete_clause_id = absint($_POST['bcm_delete_clause_id'] ?? 0);
+        $delete_preview = bcm_preview_delete_and_renumber($delete_clause_id);
+
+        if (is_wp_error($delete_preview)) {
+            $notice = $delete_preview->get_error_message();
+            $notice_type = 'error';
+            $delete_preview = null;
+        }
+    }
+
+    // Handle delete & renumber execute request
+    if (isset($_POST['bcm_delete_execute']) && check_admin_referer('bcm_delete_renumber', 'bcm_delete_nonce')) {
+        $delete_clause_id = absint($_POST['bcm_delete_clause_id'] ?? 0);
+        $delete_result = bcm_execute_delete_and_renumber($delete_clause_id);
+
+        if (is_wp_error($delete_result)) {
+            $notice = $delete_result->get_error_message();
+            $notice_type = 'error';
+        } else {
+            $notice = sprintf(
+                /* translators: 1: deleted clause title, 2: number of clauses renumbered */
+                __('Deleted "%1$s" and renumbered %2$d clause(s).', 'bylaw-clause-manager'),
+                $delete_result['clause_title'],
+                $delete_result['renamed']
+            );
+            $notice_type = 'success';
+        }
+    }
 
     // Handle preview request
     if (isset($_POST['bcm_bulk_preview']) && check_admin_referer('bcm_bulk_rename', 'bcm_bulk_nonce')) {
@@ -186,6 +218,60 @@ function bcm_render_bulk_edit_page()
             <?php endif; ?>
         </div>
 
+        <a id="bcm-delete-renumber-result"></a>
+        <?php if ($delete_preview): ?>
+            <div class="card" style="max-width: 800px; padding: 20px; margin-bottom: 20px; border-left: 4px solid #d63638;">
+                <h2><?php esc_html_e('Delete Clause & Renumber Siblings', 'bylaw-clause-manager'); ?></h2>
+                <p>
+                    <?php
+                    printf(
+                        /* translators: %s: the clause title about to be deleted */
+                        esc_html__('Deleting "%s" and moving it to the trash.', 'bylaw-clause-manager'),
+                        '<strong>' . esc_html($delete_preview['clause_title']) . '</strong>'
+                    );
+                    ?>
+                </p>
+
+                <?php if (empty($delete_preview['shifts'])): ?>
+                    <p><?php esc_html_e('No other clauses need renumbering — it has no later siblings.', 'bylaw-clause-manager'); ?></p>
+                <?php else: ?>
+                    <p><?php printf(esc_html__('%d sibling clause(s) will be renumbered back by one, each carrying its own sub-clauses with it:', 'bylaw-clause-manager'), count($delete_preview['shifts'])); ?></p>
+                    <table class="wp-list-table widefat fixed striped">
+                        <thead>
+                            <tr>
+                                <th><?php esc_html_e('Current Title', 'bylaw-clause-manager'); ?></th>
+                                <th><?php esc_html_e('New Title', 'bylaw-clause-manager'); ?></th>
+                                <th><?php esc_html_e('Section ID', 'bylaw-clause-manager'); ?></th>
+                                <th><?php esc_html_e('Sub-clauses carried with it', 'bylaw-clause-manager'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($delete_preview['shifts'] as $row): ?>
+                                <tr>
+                                    <td><?php echo esc_html($row['old_title']); ?></td>
+                                    <td><strong><?php echo esc_html($row['new_title']); ?></strong></td>
+                                    <td>
+                                        <span style="text-decoration: line-through;"><?php echo esc_html($row['old_section_id']); ?></span>
+                                        → <strong><?php echo esc_html($row['new_section_id']); ?></strong>
+                                    </td>
+                                    <td><?php echo esc_html($row['descendant_count']); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+
+                <form method="post" action="#bcm-delete-renumber-result" style="margin-top: 15px;">
+                    <?php wp_nonce_field('bcm_delete_renumber', 'bcm_delete_nonce'); ?>
+                    <input type="hidden" name="bcm_delete_clause_id" value="<?php echo esc_attr($delete_preview['clause_id']); ?>" />
+                    <?php submit_button(__('Confirm: Delete & Renumber', 'bylaw-clause-manager'), 'primary', 'bcm_delete_execute', false); ?>
+                    <span style="margin-left: 10px; color: #d63638;">
+                        <?php esc_html_e('⚠ This action cannot be undone!', 'bylaw-clause-manager'); ?>
+                    </span>
+                </form>
+            </div>
+        <?php endif; ?>
+
         <hr />
 
         <!-- Browse Clauses Section -->
@@ -272,6 +358,7 @@ function bcm_render_bulk_edit_page()
                                 <th class="manage-column"><?php esc_html_e('Section ID', 'bylaw-clause-manager'); ?></th>
                                 <th class="manage-column"><?php esc_html_e('Parent', 'bylaw-clause-manager'); ?></th>
                                 <th class="manage-column"><?php esc_html_e('Status', 'bylaw-clause-manager'); ?></th>
+                                <th class="manage-column"><?php esc_html_e('Actions', 'bylaw-clause-manager'); ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -295,6 +382,13 @@ function bcm_render_bulk_edit_page()
                                     <td><?php echo esc_html($section_id ?: '—'); ?></td>
                                     <td><?php echo esc_html($parent_title); ?></td>
                                     <td><?php echo esc_html(get_post_status($post)); ?></td>
+                                    <td>
+                                        <form method="post" action="#bcm-delete-renumber-result" style="display:inline;">
+                                            <?php wp_nonce_field('bcm_delete_renumber', 'bcm_delete_nonce'); ?>
+                                            <input type="hidden" name="bcm_delete_clause_id" value="<?php echo esc_attr($post_id); ?>" />
+                                            <?php submit_button(__('Delete & Renumber…', 'bylaw-clause-manager'), 'secondary small', 'bcm_delete_preview', false); ?>
+                                        </form>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

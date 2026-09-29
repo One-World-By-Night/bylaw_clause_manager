@@ -103,6 +103,9 @@ Plugin Setup:
 **Tip**: Match the WordPress post title to the machine-readable Section ID (e.g., `2_g_i_3`) for easier referencing and maintenance.
 
 == Changelog ==
+= 3.1.2 =
+* Added: "Delete & Renumber" on the Bulk Edit screen — deletes a clause and shifts every later sibling (and its own sub-clauses) back by one, reusing the existing bulk-rename cascade. Refuses to delete a clause that still has children, to avoid orphaning them.
+
 = 2.3.0 =
 * Transition filter to content-based (vice tag based)
 
