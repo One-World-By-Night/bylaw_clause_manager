@@ -6,8 +6,18 @@ function bcm_register_bylaw_clause_cpt()
 {
     register_post_type('bylaw_clause', [
         'labels' => [
-            'name'          => esc_html__('Bylaw Clauses', 'bylaw-clause-manager'),
-            'singular_name' => esc_html__('Bylaw Clause', 'bylaw-clause-manager'),
+            'name'               => esc_html__('Bylaw Clauses', 'bylaw-clause-manager'),
+            'singular_name'      => esc_html__('Bylaw Clause', 'bylaw-clause-manager'),
+            'menu_name'          => esc_html__('Bylaw Clauses', 'bylaw-clause-manager'),
+            'all_items'          => esc_html__('All Bylaw Clauses', 'bylaw-clause-manager'),
+            'add_new'            => esc_html__('Add New Clause', 'bylaw-clause-manager'),
+            'add_new_item'       => esc_html__('Add New Clause', 'bylaw-clause-manager'),
+            'new_item'           => esc_html__('New Clause', 'bylaw-clause-manager'),
+            'edit_item'          => esc_html__('Edit Clause', 'bylaw-clause-manager'),
+            'view_item'          => esc_html__('View Clause', 'bylaw-clause-manager'),
+            'search_items'       => esc_html__('Search Bylaw Clauses', 'bylaw-clause-manager'),
+            'not_found'          => esc_html__('No bylaw clauses found.', 'bylaw-clause-manager'),
+            'not_found_in_trash' => esc_html__('No bylaw clauses found in Trash.', 'bylaw-clause-manager'),
         ],
         'public'        => true,
         'has_archive'   => false,

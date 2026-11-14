@@ -93,6 +93,27 @@ function bcm_render_bulk_edit_page()
         }
     }
 
+    // Fix parents from titles: preview, then apply
+    $parents_group = '';
+    $parents_plan  = null;
+    if (isset($_POST['bcm_parents_preview']) && check_admin_referer('bcm_fix_parents', 'bcm_parents_nonce')) {
+        $parents_group = sanitize_key($_POST['bcm_parents_group'] ?? '');
+        if ($parents_group === '' || !isset($groups[$parents_group])) {
+            $notice      = __('Pick a bylaw group.', 'bylaw-clause-manager');
+            $notice_type = 'error';
+        } else {
+            $parents_plan = bcm_plan_parent_fixes($parents_group);
+        }
+    }
+    if (isset($_POST['bcm_parents_execute']) && check_admin_referer('bcm_fix_parents', 'bcm_parents_nonce')) {
+        $parents_group = sanitize_key($_POST['bcm_parents_group'] ?? '');
+        if ($parents_group !== '' && isset($groups[$parents_group])) {
+            $fixed       = bcm_apply_parent_fixes($parents_group);
+            $notice      = sprintf(__('Gave %1$d clause(s) in "%2$s" the parent their title names.', 'bylaw-clause-manager'), $fixed, $groups[$parents_group]);
+            $notice_type = 'success';
+        }
+    }
+
 ?>
     <div class="wrap">
         <h1><?php esc_html_e('Bulk Edit Bylaw Clauses', 'bylaw-clause-manager'); ?></h1>
@@ -215,6 +236,61 @@ function bcm_render_bulk_edit_page()
                         <?php esc_html_e('⚠ This action cannot be undone!', 'bylaw-clause-manager'); ?>
                     </span>
                 </form>
+            <?php endif; ?>
+        </div>
+
+        <!-- Fix Parents from Titles -->
+        <a id="bcm-fix-parents"></a>
+        <div class="card" style="max-width: 800px; padding: 20px; margin-bottom: 20px;">
+            <h2><?php esc_html_e('Fix Parents from Titles', 'bylaw-clause-manager'); ?></h2>
+            <p><?php esc_html_e('Puts each clause in a group under the clause its title names: 2_g_i under 2_g. A clause whose parent title is missing from the group, or held by two clauses, is left as it is.', 'bylaw-clause-manager'); ?></p>
+            <form method="post" action="#bcm-fix-parents">
+                <?php wp_nonce_field('bcm_fix_parents', 'bcm_parents_nonce'); ?>
+                <label for="bcm_parents_group"><?php esc_html_e('Bylaw Group', 'bylaw-clause-manager'); ?></label>
+                <select name="bcm_parents_group" id="bcm_parents_group">
+                    <option value=""><?php esc_html_e('— Select —', 'bylaw-clause-manager'); ?></option>
+                    <?php foreach ($groups as $key => $label): ?>
+                        <option value="<?php echo esc_attr($key); ?>" <?php selected($parents_group, $key); ?>><?php echo esc_html($label); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <?php submit_button(__('Preview Parent Fixes', 'bylaw-clause-manager'), 'secondary', 'bcm_parents_preview', false); ?>
+            </form>
+
+            <?php if (is_array($parents_plan)): ?>
+                <?php if (empty($parents_plan['changes'])): ?>
+                    <p><strong><?php esc_html_e('Every clause in this group already sits under the clause its title names.', 'bylaw-clause-manager'); ?></strong></p>
+                <?php else: ?>
+                    <p><strong><?php printf(esc_html__('%d clause(s) will get a new parent:', 'bylaw-clause-manager'), count($parents_plan['changes'])); ?></strong></p>
+                    <table class="widefat striped" style="margin: 10px 0;">
+                        <thead><tr>
+                            <th><?php esc_html_e('Clause', 'bylaw-clause-manager'); ?></th>
+                            <th><?php esc_html_e('Parent now', 'bylaw-clause-manager'); ?></th>
+                            <th><?php esc_html_e('New parent', 'bylaw-clause-manager'); ?></th>
+                        </tr></thead>
+                        <tbody>
+                            <?php foreach ($parents_plan['changes'] as $change): ?>
+                                <tr>
+                                    <td><?php echo esc_html($change['title']); ?></td>
+                                    <td><?php echo $change['from'] ? esc_html($change['from_title']) : '—'; ?></td>
+                                    <td><?php echo esc_html($change['to_title']); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <form method="post" action="#bcm-fix-parents">
+                        <?php wp_nonce_field('bcm_fix_parents', 'bcm_parents_nonce'); ?>
+                        <input type="hidden" name="bcm_parents_group" value="<?php echo esc_attr($parents_group); ?>">
+                        <?php submit_button(__('Apply Parent Fixes', 'bylaw-clause-manager'), 'primary', 'bcm_parents_execute', false, ['onclick' => "return confirm('" . esc_js(__('Give these clauses their new parents?', 'bylaw-clause-manager')) . "');"]); ?>
+                    </form>
+                <?php endif; ?>
+                <?php if ($parents_plan['unmatched'] || $parents_plan['ambiguous']): ?>
+                    <p class="description">
+                        <?php printf(esc_html__('Left as they are: %d clause(s) whose parent title is not in the group.', 'bylaw-clause-manager'), (int) $parents_plan['unmatched']); ?>
+                        <?php if ($parents_plan['ambiguous']): ?>
+                            <?php printf(esc_html__('Titles held by more than one clause: %s.', 'bylaw-clause-manager'), esc_html(implode(', ', $parents_plan['ambiguous']))); ?>
+                        <?php endif; ?>
+                    </p>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
 

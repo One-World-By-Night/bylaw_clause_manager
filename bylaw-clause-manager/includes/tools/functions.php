@@ -7,49 +7,84 @@ function bcm_normalize_clause_title($title)
     return strtolower(str_replace('.', '_', $title));
 }
 
-/** Fixes the parent_clause meta field based on post title hierarchy.
- * Supports both underscore (_) and dot (.) formats in post titles.
+/**
+ * The parent changes one bylaw group needs so that each clause sits under the clause its title names: `2_g_i` under
+ * `2_g`. Titles are matched inside the group only, in either `_` or `.` form. A clause whose parent title isn't in
+ * the group, or is held by more than one clause there, is left as it is.
+ *
+ * @param string $group Bylaw group key.
+ * @return array{changes: array<int,array{id:int,title:string,from:int,from_title:string,to:int,to_title:string}>, unmatched: int, ambiguous: string[]}
  */
-function bcm_fix_clause_parents()
+function bcm_plan_parent_fixes($group)
 {
     $posts = get_posts([
         'post_type'   => 'bylaw_clause',
         'numberposts' => -1,
         'post_status' => ['draft', 'publish', 'pending', 'future', 'private'],
+        'meta_key'    => 'bylaw_group',
+        'meta_value'  => (string) $group,
     ]);
 
-    // Normalize all post titles for quick lookup
-    $title_map = [];
+    $by_title = [];
+    $titles   = [];
     foreach ($posts as $post) {
-        $slug = bcm_normalize_clause_title($post->post_title);
-        $title_map[$slug] = $post->ID;
+        $key              = bcm_normalize_clause_title($post->post_title);
+        $by_title[$key][] = (int) $post->ID;
+        $titles[$post->ID] = $post->post_title;
     }
 
-    $updated = 0;
-
+    $plan = ['changes' => [], 'unmatched' => 0, 'ambiguous' => []];
     foreach ($posts as $post) {
-        $original_title = $post->post_title;
-        $parts = preg_split('/[_\.]/', $original_title); // supports both '_' and '.'
+        $parts = preg_split('/[_\.]/', $post->post_title);
+        if (count($parts) <= 1) {
+            continue;
+        }
+        array_pop($parts);
+        $parent_key = strtolower(implode('_', $parts));
 
-        if (count($parts) <= 1) continue;
+        if (empty($by_title[$parent_key])) {
+            $plan['unmatched']++;
+            continue;
+        }
+        if (count($by_title[$parent_key]) > 1) {
+            $plan['ambiguous'][$parent_key] = $parent_key;
+            continue;
+        }
 
-        array_pop($parts); // Trim last part to find parent
-        $parent_key = strtolower(implode('_', $parts)); // normalized to match map
-
-        if (isset($title_map[$parent_key])) {
-            $parent_id = $title_map[$parent_key];
-            $current = get_post_meta($post->ID, 'parent_clause', true);
-
-            if ((int) $current !== (int) $parent_id) {
-                update_post_meta($post->ID, 'parent_clause', $parent_id);
-                $updated++;
-            }
+        $parent_id = $by_title[$parent_key][0];
+        $current   = (int) get_post_meta($post->ID, 'parent_clause', true);
+        if ($current !== $parent_id) {
+            $plan['changes'][] = [
+                'id'         => (int) $post->ID,
+                'title'      => $post->post_title,
+                'from'       => $current,
+                'from_title' => $current ? (string) ($titles[$current] ?? get_the_title($current)) : '',
+                'to'         => $parent_id,
+                'to_title'   => $titles[$parent_id],
+            ];
         }
     }
+    $plan['ambiguous'] = array_values($plan['ambiguous']);
 
-    echo '<div class="notice notice-success"><p>' .
-        esc_html("✅ $updated parent clauses updated based on post title hierarchy.") .
-        '</p></div>';
+    return $plan;
+}
+
+/**
+ * Applies bcm_plan_parent_fixes() to one bylaw group, worked out afresh, and refreshes the public bylaw pages.
+ *
+ * @param string $group Bylaw group key.
+ * @return int How many clauses got a new parent.
+ */
+function bcm_apply_parent_fixes($group)
+{
+    $plan = bcm_plan_parent_fixes($group);
+    foreach ($plan['changes'] as $change) {
+        update_post_meta($change['id'], 'parent_clause', $change['to']);
+    }
+    if (!empty($plan['changes'])) {
+        update_option('bcm_cache_version', time(), false);
+    }
+    return count($plan['changes']);
 }
 
 /** Title sorting function for Bylaw Clauses.

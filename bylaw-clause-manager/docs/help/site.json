@@ -1,0 +1,20 @@
+{
+	"id": "wp-bcm",
+	"site": "https://support.owbn.net",
+	"category": { "slug": "wp-bcm", "name": "WP Bylaw Clause Manager" },
+	"slugPrefix": "wp-bcm-",
+	"guides": {
+		"overview": "what-is-the-bylaws-clause-manager"
+	},
+	"redirects": {
+		"managing-clauses": "wp-bcm-clause-edit",
+		"displaying-bylaws-on-your-site": "wp-bcm-displaying-bylaws",
+		"troubleshooting-bylaws-clause-manager": "wp-bcm-troubleshooting"
+	},
+	"screens": {
+		"edit:bylaw_clause": "clauses",
+		"post:bylaw_clause": "clause-edit",
+		"page:bcm_bylaw_groups": "bylaw-groups",
+		"page:bcm_bulk_edit": "bulk-edit"
+	}
+}

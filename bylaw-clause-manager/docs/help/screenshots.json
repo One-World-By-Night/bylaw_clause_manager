@@ -1,0 +1,72 @@
+{
+	"site": "http://localhost:8923",
+	"viewport": {
+		"width": 1280,
+		"height": 900
+	},
+	"accounts": {
+		"archie": "Dana Whitfield, site admin",
+		"visitor": "nobody signed in"
+	},
+	"notes": "Captured from the help sandbox (~/owbn/_localwp-oat/help) after seed-bcm-shots.php: a made-up Sample group. The plugin's screens are English-only, so the Portuguese pages reuse these images with Portuguese alt text.",
+	"pages": {
+		"clauses": [
+			{
+				"heading": "The screen",
+				"path": "/wp-admin/edit.php?post_type=bylaw_clause&bylaw_group=sample",
+				"account": "archie",
+				"alt": {
+					"en": "All Bylaw Clauses: the group and title filters, and the clauses with their Bylaw Group, Parent Clause and Content Preview.",
+					"pt_BR": "All Bylaw Clauses: os filtros de grupo e de título, e as cláusulas com Bylaw Group, Parent Clause e Content Preview."
+				}
+			}
+		],
+		"clause-edit": [
+			{
+				"heading": "The screen",
+				"path": "/wp-admin/post.php?post=99&action=edit",
+				"account": "archie",
+				"crop": "#bcm_clause_meta",
+				"alt": {
+					"en": "Bylaw Clause Details: Bylaw Group, Parent Clause, Section ID, Tags, and the Vote Metadata with Vote Date, Vote Reference and Vote URL.",
+					"pt_BR": "Bylaw Clause Details: Bylaw Group, Parent Clause, Section ID, Tags e o Vote Metadata com Vote Date, Vote Reference e Vote URL."
+				}
+			}
+		],
+		"bylaw-groups": [
+			{
+				"heading": "The screen",
+				"path": "/wp-admin/edit.php?post_type=bylaw_clause&page=bcm_bylaw_groups",
+				"account": "archie",
+				"alt": {
+					"en": "Manage Bylaw Groups: each group's Group Key and Label with Remove, Add Group, and Save Groups.",
+					"pt_BR": "Manage Bylaw Groups: o Group Key e o Label de cada grupo com Remove, Add Group e Save Groups."
+				}
+			}
+		],
+		"bulk-edit": [
+			{
+				"heading": "The screen",
+				"path": "/wp-admin/edit.php?post_type=bylaw_clause&page=bcm_bulk_edit",
+				"account": "archie",
+				"height": 1300,
+				"alt": {
+					"en": "Bulk Edit Bylaw Clauses: Bulk Rename Clauses with the group and the current and new title prefixes, Fix Parents from Titles with its group and Preview Parent Fixes, and Browse Clauses.",
+					"pt_BR": "Bulk Edit Bylaw Clauses: Bulk Rename Clauses com o grupo e os prefixos de título atual e novo, Fix Parents from Titles com o grupo e Preview Parent Fixes, e Browse Clauses."
+				}
+			}
+		],
+		"displaying-bylaws": [
+			{
+				"heading": "The screen",
+				"path": "/?page_id=100",
+				"account": "visitor",
+				"crop": ".bcm-wrapper",
+				"alt": {
+					"en": "A bylaw page: Last Updated, Filter by Content with Search and Clear Filters, Print / Export PDF, and the nested clauses with their [ref] vote marks.",
+					"pt_BR": "Uma página de estatuto: Last Updated, Filter by Content com Search e Clear Filters, Print / Export PDF e as cláusulas aninhadas com as marcas [ref] de votação."
+				}
+			}
+		]
+	}
+}
