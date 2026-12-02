@@ -2,38 +2,66 @@
 
 defined('ABSPATH') || exit;
 
-function bcm_render_bylaw_tree($parent_id = 0, $depth = 0, $group = null)
+/**
+ * Reads every clause once and files each under its parent, so rendering the tree needs one query instead of one per clause.
+ * $statuses null keeps WordPress's default visibility for the current user; the shared cached copy passes 'publish'.
+ */
+function bcm_bylaw_clause_index($statuses = null)
 {
-    $meta_query = [];
-
-    if ($parent_id === 0) {
-        $meta_query[] = [
-            'relation' => 'OR',
-            ['key' => 'parent_clause', 'compare' => 'NOT EXISTS'],
-            ['key' => 'parent_clause', 'value' => '', 'compare' => '='],
-            ['key' => 'parent_clause', 'value' => '0', 'compare' => '=']
-        ];
-    } else {
-        $meta_query[] = ['key' => 'parent_clause', 'value' => $parent_id, 'compare' => '='];
-    }
-
-    if ($depth === 0 && $group) {
-        $meta_query[] = ['key' => 'bylaw_group', 'value' => $group, 'compare' => '='];
-    }
-
-    $clauses = get_posts([
+    $args = [
         'post_type'   => 'bylaw_clause',
-        'meta_query'  => $meta_query,
         'numberposts' => -1,
-    ]);
+    ];
 
-    usort($clauses, function ($a, $b) {
-        return bcm_title_sort_key($a->post_title) <=> bcm_title_sort_key($b->post_title);
+    if ($statuses !== null) {
+        $args['post_status'] = $statuses;
+    }
+
+    $index = ['roots' => [], 'children' => []];
+
+    foreach (get_posts($args) as $position => $clause) {
+        $parent = rtrim((string) get_post_meta($clause->ID, 'parent_clause', true));
+        $entry  = [$position, $clause, bcm_title_sort_key($clause->post_title)];
+
+        if ($parent === '' || $parent === '0') {
+            $index['roots'][] = $entry;
+        } else {
+            $index['children'][strtolower($parent)][] = $entry;
+        }
+    }
+
+    return $index;
+}
+
+function bcm_sort_clause_entries(array $entries)
+{
+    usort($entries, function ($a, $b) {
+        return ($a[2] <=> $b[2]) ?: ($a[0] <=> $b[0]);
     });
 
-    if (!$clauses) return;
+    return $entries;
+}
 
-    foreach ($clauses as $clause) {
+function bcm_render_bylaw_tree($parent_id = 0, $depth = 0, $group = null, $index = null, $statuses = null)
+{
+    if ($index === null) {
+        $index = bcm_bylaw_clause_index($statuses);
+    }
+
+    $entries = ($parent_id === 0)
+        ? $index['roots']
+        : (isset($index['children'][strtolower((string) $parent_id)]) ? $index['children'][strtolower((string) $parent_id)] : []);
+
+    if ($depth === 0 && $group) {
+        $entries = array_values(array_filter($entries, function ($entry) use ($group) {
+            return strcasecmp(rtrim((string) get_post_meta($entry[1]->ID, 'bylaw_group', true)), rtrim((string) $group)) === 0;
+        }));
+    }
+
+    if (!$entries) return;
+
+    foreach (bcm_sort_clause_entries($entries) as $entry) {
+        $clause       = $entry[1];
         $section      = get_post_meta($clause->ID, 'section_id', true);
         $content      = $clause->post_content;
         $parent       = get_post_meta($clause->ID, 'parent_clause', true);
@@ -65,7 +93,7 @@ function bcm_render_bylaw_tree($parent_id = 0, $depth = 0, $group = null)
         echo "\n  </div>";
         echo "\n</div>\n";
 
-        bcm_render_bylaw_tree($clause->ID, $depth + 1, $group);
+        bcm_render_bylaw_tree($clause->ID, $depth + 1, $group, $index, $statuses);
     }
 }
 

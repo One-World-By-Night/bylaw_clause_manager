@@ -3,7 +3,7 @@ Contributors: owbnwebcoord, greghacke
 Tags: bylaws, nested content, legal clauses, custom post types
 Requires at least: 6.0
 Tested up to: 6.8
-Stable tag: 3.1.3
+Stable tag: 3.1.4
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -103,6 +103,11 @@ Plugin Setup:
 **Tip**: Match the WordPress post title to the machine-readable Section ID (e.g., `2_g_i_3`) for easier referencing and maintenance.
 
 == Changelog ==
+= 3.1.4 =
+* Changed: the bylaws listing is built from one database query instead of one per clause, so a cold render drops from thousands of queries to about ten. The page is byte-identical.
+* Changed: editors and administrators now read and fill the same cached copy as every other visitor (built from published clauses only). Add ?bcm_nocache=1 to see an uncached render with the clauses WordPress shows you; nothing is stored.
+* Fixed: the cached listing is now cleared at the end of any request that adds, edits, trashes, restores, deletes or re-parents a clause, or changes a status or vote field, instead of only on the clause edit screen and the bulk tools. Old cached copies are deleted when the cache is cleared.
+
 = 3.1.2 =
 * Added: "Delete & Renumber" on the Bulk Edit screen — deletes a clause and shifts every later sibling (and its own sub-clauses) back by one, reusing the existing bulk-rename cascade. Refuses to delete a clause that still has children, to avoid orphaning them.
 

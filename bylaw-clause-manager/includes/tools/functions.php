@@ -82,7 +82,7 @@ function bcm_apply_parent_fixes($group)
         update_post_meta($change['id'], 'parent_clause', $change['to']);
     }
     if (!empty($plan['changes'])) {
-        update_option('bcm_cache_version', time(), false);
+        bcm_bump_bylaw_cache();
     }
     return count($plan['changes']);
 }

@@ -6,8 +6,10 @@ add_shortcode('render_bylaws', function ($atts) {
     $atts = shortcode_atts(['group' => null], $atts);
 
     // === CACHE CHECK START ===
-    // Skip cache for logged-in users with edit capability (they need fresh data)
-    $use_cache = !current_user_can('edit_posts');
+    // Everyone shares one cached copy, built from published clauses only. ?bcm_nocache=1 gives an editor a fresh,
+    // uncached render with the clauses WordPress shows that user, and stores nothing.
+    $bypass    = isset($_GET['bcm_nocache']) && current_user_can('edit_posts');
+    $use_cache = !$bypass;
     $cache_version = get_option('bcm_cache_version', 0);
     $cache_key = 'bcm_bylaws_' . md5(serialize($atts) . $cache_version);
 
@@ -53,7 +55,7 @@ add_shortcode('render_bylaws', function ($atts) {
     echo '  <button type="button" onclick="window.print()">' . esc_html__('Print / Export PDF', 'bylaw-clause-manager') . '</button>';
     echo '</div><!-- #bcm-toolbar -->';
 
-    bcm_render_bylaw_tree(0, 0, $atts['group']);
+    bcm_render_bylaw_tree(0, 0, $atts['group'], null, $bypass ? null : 'publish');
 
     echo '</div>';
 

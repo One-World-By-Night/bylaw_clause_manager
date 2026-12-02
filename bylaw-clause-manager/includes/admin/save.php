@@ -82,6 +82,5 @@ function bcm_clear_bylaw_cache($post_id) {
     // Clear the "all groups" transient
     delete_transient('bcm_bylaws_' . md5(serialize(['group' => null])));
     
-    // Set a version flag instead of mass deletion
-    update_option('bcm_cache_version', time(), false);
+    bcm_bump_bylaw_cache();
 }
