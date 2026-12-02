@@ -3,7 +3,7 @@ Contributors: owbnwebcoord, greghacke
 Tags: bylaws, nested content, legal clauses, custom post types
 Requires at least: 6.0
 Tested up to: 6.8
-Stable tag: 3.1.4
+Stable tag: 3.1.5
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -103,6 +103,9 @@ Plugin Setup:
 **Tip**: Match the WordPress post title to the machine-readable Section ID (e.g., `2_g_i_3`) for easier referencing and maintenance.
 
 == Changelog ==
+= 3.1.5 =
+* Fixed: clauses with the same section label and the same date keep ascending ID order. 3.1.4 could list such twins in the opposite order.
+
 = 3.1.4 =
 * Changed: the bylaws listing is built from one database query instead of one per clause, so a cold render drops from thousands of queries to about ten. The page is byte-identical.
 * Changed: editors and administrators now read and fill the same cached copy as every other visitor (built from published clauses only). Add ?bcm_nocache=1 to see an uncached render with the clauses WordPress shows you; nothing is stored.

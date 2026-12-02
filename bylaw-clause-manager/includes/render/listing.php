@@ -11,6 +11,7 @@ function bcm_bylaw_clause_index($statuses = null)
     $args = [
         'post_type'   => 'bylaw_clause',
         'numberposts' => -1,
+        'orderby'     => ['date' => 'DESC', 'ID' => 'ASC'],
     ];
 
     if ($statuses !== null) {
