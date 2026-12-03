@@ -3,7 +3,7 @@ Contributors: owbnwebcoord, greghacke
 Tags: bylaws, nested content, legal clauses, custom post types
 Requires at least: 6.0
 Tested up to: 6.8
-Stable tag: 3.1.5
+Stable tag: 3.1.6
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -103,6 +103,10 @@ Plugin Setup:
 **Tip**: Match the WordPress post title to the machine-readable Section ID (e.g., `2_g_i_3`) for easier referencing and maintenance.
 
 == Changelog ==
+= 3.1.6 =
+* Fixed: sibling clauses numbered off the usual number / letter / roman pattern (such as letters straight under a roman numeral, 10.m.iii.14.b.ii.a-d) listed in a scrambled order. They now follow their own numbering: numbers, letters or roman numerals in order.
+* Changed: the cached listing is keyed by plugin version too, so an update shows at once instead of after the 12-hour cache.
+
 = 3.1.5 =
 * Fixed: clauses with the same section label and the same date keep ascending ID order. 3.1.4 could list such twins in the opposite order.
 

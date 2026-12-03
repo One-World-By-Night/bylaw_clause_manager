@@ -11,7 +11,7 @@ add_shortcode('render_bylaws', function ($atts) {
     $bypass    = isset($_GET['bcm_nocache']) && current_user_can('edit_posts');
     $use_cache = !$bypass;
     $cache_version = get_option('bcm_cache_version', 0);
-    $cache_key = 'bcm_bylaws_' . md5(serialize($atts) . $cache_version);
+    $cache_key = 'bcm_bylaws_' . md5(serialize($atts) . $cache_version . BCM_VERSION);
 
     if ($use_cache && ($cached = get_transient($cache_key))) {
         return $cached;

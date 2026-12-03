@@ -87,6 +87,15 @@ function bcm_apply_parent_fixes($group)
     return count($plan['changes']);
 }
 
+/** Sort-key values at or above this mark a title part that doesn't fit the number/letter/roman slot of its position. */
+const BCM_SORT_OFF_PATTERN = 900000;
+
+/** Splits a clause title into its upper-cased parts: `2_g_i` gives 2, G, I. */
+function bcm_title_parts($title)
+{
+    return preg_split('/[\.\-_]/', strtoupper(trim($title)));
+}
+
 /** Title sorting function for Bylaw Clauses.
  * This function generates a sort key array based on the hierarchical parts of the title.
  * It supports numeric, single-letter, and Roman numeral components.
@@ -95,7 +104,7 @@ function bcm_title_sort_key($title)
 {
     if (!$title) return [999999];
 
-    $parts = preg_split('/[\.\-_]/', strtoupper(trim($title)));
+    $parts = bcm_title_parts($title);
     $key = [];
 
     // Define repeating pattern
@@ -125,6 +134,39 @@ function bcm_title_sort_key($title)
     }
 
     return $key;
+}
+
+/**
+ * Sort values for the parts sibling clauses hold at one position, keyed as given. Used where a part doesn't fit the slot
+ * its position calls for, such as letters straight under a roman numeral: the numbering style is read from all the
+ * siblings, in this order: all numbers, all single letters, all roman numerals, else natural text order.
+ */
+function bcm_sibling_part_values(array $parts)
+{
+    $all = function ($test) use ($parts) {
+        foreach ($parts as $part) {
+            if (!$test($part)) return false;
+        }
+        return true;
+    };
+
+    if ($all('is_numeric')) {
+        return array_map('intval', $parts);
+    }
+
+    if ($all(function ($part) { return (bool) preg_match('/^[A-Z]$/', $part); })) {
+        return array_map(function ($part) { return ord($part) - ord('A'); }, $parts);
+    }
+
+    if ($all(function ($part) { return bcm_roman_to_int($part) !== false; })) {
+        return array_map('bcm_roman_to_int', $parts);
+    }
+
+    $sorted = array_values(array_unique($parts));
+    usort($sorted, 'strnatcasecmp');
+    $rank = array_flip($sorted);
+
+    return array_map(function ($part) use ($rank) { return $rank[$part]; }, $parts);
 }
 
 /** Converts a Bylaw Clause sequence string to an integer for sorting.

@@ -2,7 +2,7 @@
 
 Manages and renders OWBN's organizational bylaws as structured, filterable, nested clauses.
 
-Version: 3.1.5
+Version: 3.1.6
 Deployed to: council.owbn.net (network-activated)
 
 ## What It Does

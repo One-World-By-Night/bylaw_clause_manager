@@ -34,8 +34,32 @@ function bcm_bylaw_clause_index($statuses = null)
     return $index;
 }
 
+/**
+ * Orders sibling clauses by title key, then by query position. Positions where a title part doesn't fit its slot are
+ * re-keyed from the numbering style of all the titled siblings there.
+ */
 function bcm_sort_clause_entries(array $entries)
 {
+    $off_pattern = [];
+    foreach ($entries as $entry) {
+        if (!$entry[1]->post_title) continue;
+        foreach ($entry[2] as $at => $value) {
+            if ($value >= BCM_SORT_OFF_PATTERN) $off_pattern[$at] = true;
+        }
+    }
+
+    foreach (array_keys($off_pattern) as $at) {
+        $column = [];
+        foreach ($entries as $i => $entry) {
+            if ($entry[1]->post_title && isset($entry[2][$at])) {
+                $column[$i] = bcm_title_parts($entry[1]->post_title)[$at];
+            }
+        }
+        foreach (bcm_sibling_part_values($column) as $i => $value) {
+            $entries[$i][2][$at] = $value;
+        }
+    }
+
     usort($entries, function ($a, $b) {
         return ($a[2] <=> $b[2]) ?: ($a[0] <=> $b[0]);
     });
